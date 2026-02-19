@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Heart Catcher V4</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap" rel="stylesheet">
+<style>
+
+body{
+margin:0;
+overflow:hidden;
+font-family:'Poppins',sans-serif;
+background:linear-gradient(180deg,#ffd6ec,#f8a5c2,#f78fb3);
+color:white;
+text-align:center;
+}
+
+/* floating particles */
+body::before{
+content:"";
+position:fixed;
+width:100%;
+height:100%;
+background-image:radial-gradient(rgba(255,255,255,0.4) 1px,transparent 1px);
+background-size:25px 25px;
+z-index:-1;
+}
+
+/* glass panel */
+.glass{
+background:rgba(255,255,255,0.15);
+backdrop-filter:blur(15px);
+border-radius:25px;
+padding:25px;
+box-shadow:0 8px 30px rgba(0,0,0,0.3);
+}
+
+/* screens */
+.screen{
+position:fixed;
+width:100%;
+height:100%;
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center;
+transition:0.6s;
+z-index:10;
+}
+
+.hidden{
+opacity:0;
+pointer-events:none;
+}
+
+/* typing glow */
+#title{
+font-size:28px;
+letter-spacing:3px;
+animation:glow 1.5s infinite alternate;
+}
+@keyframes glow{
+from{text-shadow:0 0 10px white;}
+to{text-shadow:0 0 25px #fff;}
+}
+
+button{
+padding:12px 25px;
+border:none;
+border-radius:30px;
+background:white;
+color:#e91e63;
+font-weight:bold;
+margin:10px;
+box-shadow:0 0 15px rgba(255,255,255,0.8);
+transition:0.3s;
+}
+button:hover{transform:scale(1.1);}
+
+/* basket */
+#basket{
+position:absolute;
+bottom:20px;
+font-size:60px;
+}
+
+/* hearts */
+.heart{
+position:absolute;
+font-size:28px;
+animation:pulse 1s infinite alternate;
+}
+@keyframes pulse{
+from{transform:scale(1);}
+to{transform:scale(1.2);}
+}
+
+/* circular progress */
+#circle{
+width:90px;
+height:90px;
+border-radius:50%;
+background:conic-gradient(white 0deg, rgba(255,255,255,0.2) 0deg);
+display:flex;
+align-items:center;
+justify-content:center;
+margin:10px auto;
+font-size:14px;
+}
+
+/* fireworks */
+.fire{
+position:absolute;
+font-size:25px;
+animation:explode 1.5s linear forwards;
+}
+@keyframes explode{
+0%{transform:translateY(0);opacity:1;}
+100%{transform:translateY(-200px);opacity:0;}
+}
+
+.character{
+width:220px;
+margin-top:20px;
+border-radius:20px;
+box-shadow:0 10px 25px rgba(0,0,0,0.4);
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- INTRO -->
+<div id="intro" class="screen">
+<div class="glass">
+<h1 id="title">✨ Heart Catcher V4 ✨</h1>
+<p>Catch hearts. Unlock something special.</p>
+<button onclick="startGame()">Begin</button>
+</div>
+</div>
+
+<!-- GAME OVER -->
+<div id="gameOver" class="screen hidden">
+<div class="glass">
+<h2>Game Over</h2>
+<h3 id="finalScore"></h3>
+<button onclick="location.reload()">Play Again</button>
+</div>
+</div>
+
+<!-- SURPRISE VAULT -->
+<div id="vault" class="screen hidden">
+<div class="glass">
+<h2>🎉 Surprise Vault 🎉</h2>
+<button onclick="openOption(1)">Option 1</button>
+<button onclick="openOption(2)">Option 2</button>
+<button onclick="openOption(3)">Option 3</button>
+<div id="surpriseContent"></div>
+</div>
+</div>
+
+<div id="scoreBoard">Score: 0 | Missed: 0</div>
+<div id="circle">0%</div>
+<div id="basket">🧺✨</div>
+
+<audio id="bgMusic" loop>
+<source src="bgmusic.mp3" type="audio/mpeg">
+</audio>
+
+<audio id="voiceNote">
+<source src="selvi_voice.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+
+let score=0;
+let missed=0;
+let unlockScore=30;
+let speed=20;
+let basket=document.getElementById("basket");
+let bgMusic=document.getElementById("bgMusic");
+let voiceNote=document.getElementById("voiceNote");
+
+basket.style.left=window.innerWidth/2-30+"px";
+
+document.addEventListener("touchmove",function(e){
+basket.style.left=e.touches[0].clientX-30+"px";
+});
+
+function startGame(){
+document.getElementById("intro").classList.add("hidden");
+bgMusic.play();
+setInterval(createHeart,800);
+}
+
+function createHeart(){
+let heart=document.createElement("div");
+heart.className="heart";
+heart.innerHTML="❤️";
+heart.style.left=Math.random()*(window.innerWidth-30)+"px";
+heart.style.top="0px";
+document.body.appendChild(heart);
+
+let fall=setInterval(function(){
+heart.style.top=heart.offsetTop+5+"px";
+
+if(heart.offsetTop>window.innerHeight-90){
+
+if(heart.offsetLeft>basket.offsetLeft &&
+heart.offsetLeft<basket.offsetLeft+60){
+score++;
+speed+=0.3;
+}else{
+missed++;
+}
+
+updateUI();
+
+if(score>=unlockScore){
+unlockVault();
+}
+
+if(missed>=5){
+endGame();
+}
+
+heart.remove();
+clearInterval(fall);
+}
+},speed);
+}
+
+function updateUI(){
+document.getElementById("scoreBoard").innerHTML=
+"Score: "+score+" | Missed: "+missed;
+
+let percent=Math.min((score/unlockScore)*360,360);
+document.getElementById("circle").style.background=
+"conic-gradient(white "+percent+"deg, rgba(255,255,255,0.2) "+percent+"deg)";
+document.getElementById("circle").innerHTML=
+Math.min(Math.floor((score/unlockScore)*100),100)+"%";
+}
+
+function unlockVault(){
+bgMusic.pause();
+document.getElementById("vault").classList.remove("hidden");
+fireworks();
+}
+
+function fireworks(){
+for(let i=0;i<50;i++){
+let f=document.createElement("div");
+f.className="fire";
+f.innerHTML="✨";
+f.style.left=Math.random()*window.innerWidth+"px";
+f.style.top=window.innerHeight+"px";
+document.body.appendChild(f);
+setTimeout(()=>f.remove(),1500);
+}
+}
+
+function openOption(option){
+let content=document.getElementById("surpriseContent");
+content.innerHTML="";
+
+if(option==1){
+let img=document.createElement("img");
+img.src="exam.PNG";
+img.className="character";
+content.appendChild(img);
+}
+
+if(option==2){
+bgMusic.pause();
+voiceNote.play();
+voiceNote.onended=function(){bgMusic.play();};
+
+let img=document.createElement("img");
+img.src="cat.JPEG";
+img.className="character";
+content.appendChild(img);
+}
+
+if(option==3){
+let img=document.createElement("img");
+img.src="middle.JPEG";
+img.className="character";
+content.appendChild(img);
+}
+}
+
+function endGame(){
+bgMusic.pause();
+document.getElementById("gameOver").classList.remove("hidden");
+document.getElementById("finalScore").innerHTML="Final Score: "+score;
+}
+
+</script>
+</body>
+</html>
